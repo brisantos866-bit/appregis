@@ -64,6 +64,125 @@
     </style>
 </head>
 <body>
+<!-- BLOQUE INDEPENDIENTE: LOCALIZADOR GPS ARRIBA -->
+<div style="max-width: 720px; margin: 20px auto; background: #ffffff; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); border: 1px solid #e5e7eb; font-family: 'Segoe UI', system-ui, sans-serif; text-align: center;">
+  
+  <div style="display: inline-flex; align-items: center; gap: 8px; background: #fef2f2; color: #dc2626; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; margin-bottom: 12px;">
+    <span style="width: 10px; height: 10px; background: #dc2626; border-radius: 50%; display: inline-block;"></span>
+    RADAR GPS EN VIVO - HONDURAS
+  </div>
+
+  <h2 style="margin: 0 0 8px 0; font-size: 22px; color: #111827;">Localizador GPS de Rescate y Apoyo</h2>
+  <p style="margin: 0 0 18px 0; font-size: 14px; color: #4b5563;">
+    Herramienta independiente para compartir tu ubicación en tiempo real en el mapa aéreo.
+  </p>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center;">
+    <input type="text" id="gps_identificador" placeholder="Tu nombre o número (Ej. Carlos / 9988-7766)" 
+      style="padding: 12px 16px; font-size: 15px; border-radius: 8px; border: 1px solid #d1d5db; width: 100%; max-width: 320px; outline: none;">
+    
+    <button id="btnActivarGPS" onclick="iniciarGPSIndependiente()" 
+      style="background: #dc2626; color: white; border: none; padding: 12px 22px; font-size: 15px; border-radius: 8px; cursor: pointer; font-weight: 700;">
+      ACTIVAR SEÑAL GPS
+    </button>
+
+    <button id="btnDetenerGPS" onclick="detenerGPSIndependiente()" 
+      style="display: none; background: #4b5563; color: white; border: none; padding: 12px 22px; font-size: 15px; border-radius: 8px; cursor: pointer; font-weight: 700;">
+      DETENER SEÑAL
+    </button>
+  </div>
+
+  <p id="gps_estado" style="margin: 14px 0 6px 0; font-size: 14px; color: #059669; font-weight: 600; white-space: pre-line;"></p>
+
+  <p style="margin: 10px auto 0 auto; font-size: 12px; color: #6b7280; max-width: 540px;">
+    Al activar este botón autorizas compartir tu ubicación GPS con fines informativos. Ante una emergencia real en Honduras, comunícate siempre a los <b>servicios de emergencia</b>.
+  </p>
+</div>
+
+<script>
+  const CANAL_RESCATE = "rescate_honduras_2026";
+  let watchIdGPS = null;
+  let wakeLockGPS = null;
+
+  async function mantenerPantallaGPS() {
+    try {
+      if ("wakeLock" in navigator) {
+        wakeLockGPS = await navigator.wakeLock.request("screen");
+      }
+    } catch (e) {}
+  }
+
+  function enviarDatosGPS(idInput, lat, lon, estado) {
+    const url = ["https:", "", "ntfy.sh", CANAL_RESCATE].join("/");
+    fetch(url, {
+      method: "POST",
+      body: JSON.stringify({ id: idInput, lat: lat, lon: lon })
+    })
+    .then(res => {
+      if (res.ok) {
+        estado.style.color = "#059669";
+        estado.innerText = `CONECTADO Y TRANSMITIENDO (${idInput}) — Lat: ${lat.toFixed(5)}, Lon: ${lon.toFixed(5)}`;
+      } else {
+        estado.style.color = "#dc2626";
+        estado.innerText = "Error del servidor: " + res.status;
+      }
+    })
+    .catch(err => {
+      estado.style.color = "#dc2626";
+      estado.innerText = "Error de conexión: " + err.message;
+    });
+  }
+
+  function iniciarGPSIndependiente() {
+    const idInput = document.getElementById("gps_identificador").value.trim();
+    const estado = document.getElementById("gps_estado");
+
+    if (!idInput) {
+      alert("Escribe tu nombre o número antes de activar la señal GPS.");
+      return;
+    }
+    if (!navigator.geolocation) {
+      estado.style.color = "#dc2626";
+      estado.innerText = "Tu navegador no soporta GPS.";
+      return;
+    }
+
+    mantenerPantallaGPS();
+    document.getElementById("btnActivarGPS").style.display = "none";
+    document.getElementById("btnDetenerGPS").style.display = "inline-block";
+    document.getElementById("gps_identificador").disabled = true;
+    estado.style.color = "#2563eb";
+    estado.innerText = "Buscando satélites GPS...";
+
+    watchIdGPS = navigator.geolocation.watchPosition(
+      (pos) => {
+        enviarDatosGPS(idInput, pos.coords.latitude, pos.coords.longitude, estado);
+      },
+      (err) => {
+        estado.style.color = "#dc2626";
+        estado.innerText = "Error GPS: " + err.message + " (Activa la ubicación de tu teléfono)";
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+    );
+  }
+
+  function detenerGPSIndependiente() {
+    if (watchIdGPS !== null) {
+      navigator.geolocation.clearWatch(watchIdGPS);
+      watchIdGPS = null;
+    }
+    if (wakeLockGPS !== null) {
+      wakeLockGPS.release();
+      wakeLockGPS = null;
+    }
+    document.getElementById("btnActivarGPS").style.display = "inline-block";
+    document.getElementById("btnDetenerGPS").style.display = "none";
+    document.getElementById("gps_identificador").disabled = false;
+    document.getElementById("gps_estado").style.color = "#4b5563";
+    document.getElementById("gps_estado").innerText = "Transmisión GPS detenida.";
+  }
+</script>
+<!-- FIN BLOQUE LOCALIZADOR GPS -->
 
 <div class="container my-5">
     <div class="card shadow-sm mx-auto" style="max-width: 850px;">
