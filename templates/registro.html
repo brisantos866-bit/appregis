@@ -132,8 +132,7 @@
       estado.innerText = "Error de conexión: " + err.message;
     });
   }
-
-  function iniciarGPSIndependiente() {
+    function iniciarGPSIndependiente() {
     const idInput = document.getElementById("gps_identificador").value.trim();
     const estado = document.getElementById("gps_estado");
 
@@ -154,18 +153,28 @@
     estado.style.color = "#2563eb";
     estado.innerText = "Buscando satélites GPS...";
 
-    watchIdGPS = navigator.geolocation.watchPosition(
-      (pos) => {
-        enviarDatosGPS(idInput, pos.coords.latitude, pos.coords.longitude, estado);
-      },
-      (err) => {
-        estado.style.color = "#dc2626";
-        estado.innerText = "Error GPS: " + err.message + " (Activa la ubicación de tu teléfono)";
-      },
-      { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
-    );
-  }
+    const iniciarRastreo = (altaPrecision) => {
+      watchIdGPS = navigator.geolocation.watchPosition(
+        (pos) => {
+          enviarDatosGPS(idInput, pos.coords.latitude, pos.coords.longitude, estado);
+        },
+        (err) => {
+          if (altaPrecision && err.code === 3) {
+            estado.style.color = "#d97706";
+            estado.innerText = "Señal satelital débil (bajo techo), usando red móvil...";
+            navigator.geolocation.clearWatch(watchIdGPS);
+            iniciarRastreo(false);
+          } else {
+            estado.style.color = "#dc2626";
+            estado.innerText = "Error GPS: " + err.message + "\nVerifica que la Ubicación del celular esté encendida y desactiva el Ahorro de Batería.";
+          }
+        },
+        { enableHighAccuracy: altaPrecision, maximumAge: 10000, timeout: 30000 }
+      );
+    };
 
+    iniciarRastreo(true);
+  }
   function detenerGPSIndependiente() {
     if (watchIdGPS !== null) {
       navigator.geolocation.clearWatch(watchIdGPS);
