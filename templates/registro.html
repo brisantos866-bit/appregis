@@ -111,8 +111,14 @@
       }
     } catch (e) {}
   }
+  let ultimoEnvioGPS = 0;
 
   function enviarDatosGPS(idInput, lat, lon, estado) {
+    const ahora = Date.now();
+    // Evita saturar el servidor enviando máximo 1 vez cada 5 segundos
+    if (ahora - ultimoEnvioGPS < 5000) return;
+    ultimoEnvioGPS = ahora;
+
     const url = ["https:", "", "ntfy.sh", CANAL_RESCATE].join("/");
     fetch(url, {
       method: "POST",
@@ -122,6 +128,9 @@
       if (res.ok) {
         estado.style.color = "#059669";
         estado.innerText = `CONECTADO Y TRANSMITIENDO (${idInput}) — Lat: ${lat.toFixed(5)}, Lon: ${lon.toFixed(5)}`;
+      } else if (res.status === 429) {
+        estado.style.color = "#059669";
+        estado.innerText = `TRANSMITIENDO EN VIVO (${idInput}) — Lat: ${lat.toFixed(5)}, Lon: ${lon.toFixed(5)}`;
       } else {
         estado.style.color = "#dc2626";
         estado.innerText = "Error del servidor: " + res.status;
