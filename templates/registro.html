@@ -141,7 +141,7 @@
       estado.innerText = "Error de conexión: " + err.message;
     });
   }
-    function iniciarGPSIndependiente() {
+  function iniciarGPSIndependiente() {
     const idInput = document.getElementById("gps_identificador").value.trim();
     const estado = document.getElementById("gps_estado");
 
@@ -160,29 +160,30 @@
     document.getElementById("btnDetenerGPS").style.display = "inline-block";
     document.getElementById("gps_identificador").disabled = true;
     estado.style.color = "#2563eb";
-    estado.innerText = "Buscando satélites GPS...";
+    estado.innerText = "Obteniendo ubicación inicial...";
 
-    const iniciarRastreo = (altaPrecision) => {
-      watchIdGPS = navigator.geolocation.watchPosition(
-        (pos) => {
-          enviarDatosGPS(idInput, pos.coords.latitude, pos.coords.longitude, estado);
-        },
-        (err) => {
-          if (altaPrecision && err.code === 3) {
-            estado.style.color = "#d97706";
-            estado.innerText = "Señal satelital débil (bajo techo), usando red móvil...";
-            navigator.geolocation.clearWatch(watchIdGPS);
-            iniciarRastreo(false);
-          } else {
-            estado.style.color = "#dc2626";
-            estado.innerText = "Error GPS: " + err.message + "\nVerifica que la Ubicación del celular esté encendida y desactiva el Ahorro de Batería.";
-          }
-        },
-        { enableHighAccuracy: altaPrecision, maximumAge: 10000, timeout: 30000 }
-      );
-    };
+    // 1. Lectura rápida inicial (usa caché/red para conectar al instante)
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        enviarDatosGPS(idInput, pos.coords.latitude, pos.coords.longitude, estado);
+      },
+      () => {},
+      { enableHighAccuracy: false, maximumAge: 60000, timeout: 8000 }
+    );
 
-    iniciarRastreo(true);
+    // 2. Rastreo continuo en tiempo real
+    watchIdGPS = navigator.geolocation.watchPosition(
+      (pos) => {
+        enviarDatosGPS(idInput, pos.coords.latitude, pos.coords.longitude, estado);
+      },
+      (err) => {
+        if (err.code === 1) {
+          estado.style.color = "#dc2626";
+          estado.innerText = "Permiso denegado. Toca el candado arriba en el navegador y permite la Ubicación.";
+        }
+      },
+      { enableHighAccuracy: false, maximumAge: 15000, timeout: 25000 }
+    );
   }
   function detenerGPSIndependiente() {
     if (watchIdGPS !== null) {
