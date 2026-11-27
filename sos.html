@@ -1,1 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Localizador GPS - Piloto de Honduras</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; background: #10151d; color: #f1faee; text-align: center; padding: 25px; }
+    .punto { width: 22px; height: 22px; background: #e63946; border-radius: 50%; margin: 15px auto; box-shadow: 0 0 15px #e63946; }
+    input { padding: 12px; font-size: 16px; border-radius: 6px; border: 1px solid #457b9d; background: #1d2633; color: white; width: 85%; max-width: 300px; margin-bottom: 15px; text-align: center; }
+    button { border: none; padding: 14px 26px; font-size: 16px; border-radius: 8px; cursor: pointer; font-weight: bold; margin: 5px; width: 85%; max-width: 300px; }
+    .btn-activar { background: #e63946; color: white; }
+    .btn-detener { background: #495057; color: white; display: none; }
+    .aviso { font-size: 12px; color: #adb5bd; max-width: 320px; margin: 15px auto; line-height: 1.4; }
+    #estado { margin-top: 18px; font-size: 15px; color: #a8dadc; white-space: pre-line; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h2>Localizador GPS - Honduras</h2>
+  <div class="punto"></div>
+  <p>Escribe tu nombre o número identificador:</p>
+  <input type="text" id="identificador" placeholder="Ej. Carlos / 9988-7766">
+  <br>
+  <button id="btnActivar" class="btn-activar" onclick="iniciarGPS()">ACTIVAR SEÑAL GPS</button>
+  <button id="btnDetener" class="btn-detener" onclick="detenerGPS()">DETENER TRANSMISIÓN</button>
 
+  <p id="estado">Listo para transmitir.</p>
+
+  <p class="aviso">
+    Al activar este botón, autorizas compartir tu ubicación GPS en tiempo real con fines informativos y de localización en el mapa. En caso de emergencia real en Honduras, comunícate siempre a los <b>servicios de emergencia</b>.
+  </p>
+
+  <script>
+    const CANAL_RESCATE = "rescate_honduras_2026";
+    let watchId = null;
+    let wakeLock = null;
+
+    async function mantenerPantallaEncendida() {
+      try {
+        if ("wakeLock" in navigator) {
+          wakeLock = await navigator.wakeLock.request("screen");
+        }
+      } catch (e) {}
+    }
+
+    function enviarDatos(idInput, lat, lon, estado) {
+      const url = ["https:", "", "ntfy.sh", CANAL_RESCATE].join("/");
+      fetch(url, {
+        method: "POST",
+        body: JSON.stringify({ id: idInput, lat: lat, lon: lon })
+      })
+      .then(res => {
+        if (res.ok) {
+          estado.innerText = `CONECTADO Y TRANSMITIENDO (${idInput})\nLat: ${lat.toFixed(5)} | Lon: ${lon.toFixed(5)}\nSeñal recibida por el radar.`;
+        } else {
+          estado.innerText = "Error del servidor: " + res.status;
+        }
+      })
+      .catch(err => {
+        estado.innerText = "Error de red: " + err.message;
+      });
+    }
+
+    function iniciarGPS() {
+      const idInput = document.getElementById("identificador").value.trim();
+      const estado = document.getElementById("estado");
+
+      if (!idInput) {
+        alert("Escribe tu nombre o número antes de activar la señal.");
+        return;
+      }
+      if (!navigator.geolocation) {
+        estado.innerText = "Tu navegador no soporta GPS.";
+        return;
+      }
+
+      mantenerPantallaEncendida();
+      document.getElementById("btnActivar").style.display = "none";
+      document.getElementById("btnDetener").style.display = "inline-block";
+      document.getElementById("identificador").disabled = true;
+      estado.innerText = "Obteniendo ubicación GPS...";
+
+      watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          enviarDatos(idInput, pos.coords.latitude, pos.coords.longitude, estado);
+        },
+        (err) => {
+          estado.innerText = "Error GPS (" + err.code + "): " + err.message + "\nActiva la ubicación de tu dispositivo.";
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+      );
+    }
+
+    function detenerGPS() {
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+      if (wakeLock !== null) {
+        wakeLock.release();
+        wakeLock = null;
+      }
+      document.getElementById("btnActivar").style.display = "inline-block";
+      document.getElementById("btnDetener").style.display = "none";
+      document.getElementById("identificador").disabled = false;
+      document.getElementById("estado").innerText = "Transmisión detenida.";
+    }
+  </script>
+</body>
+</html>
