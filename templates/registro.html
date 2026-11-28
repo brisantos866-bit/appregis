@@ -98,11 +98,11 @@
     Al activar este botón autorizas compartir tu ubicación GPS con fines informativos. Ante una emergencia real en Honduras, comunícate siempre a los <b>servicios de emergencia</b>.
   </p>
 </div>
-
 <script>
   const CANAL_RESCATE = "rescate_honduras_2026";
   let watchIdGPS = null;
   let wakeLockGPS = null;
+  let ultimoEnvioGPS = 0;
 
   async function mantenerPantallaGPS() {
     try {
@@ -111,12 +111,10 @@
       }
     } catch (e) {}
   }
-  let ultimoEnvioGPS = 0;
 
-  function enviarDatosGPS(idInput, lat, lon, estado) {
+  function enviarDatosGPS(idInput, lat, lon, precision, estado, etiquetaExtra = "") {
     const ahora = Date.now();
-    // Evita saturar el servidor enviando máximo 1 vez cada 5 segundos
-    if (ahora - ultimoEnvioGPS < 5000) return;
+    if (!etiquetaExtra && (ahora - ultimoEnvioGPS < 4000)) return;
     ultimoEnvioGPS = ahora;
 
     const url = ["https:", "", "ntfy.sh", CANAL_RESCATE].join("/");
@@ -125,12 +123,10 @@
       body: JSON.stringify({ id: idInput, lat: lat, lon: lon })
     })
     .then(res => {
-      if (res.ok) {
+      if (res.ok || res.status === 429) {
         estado.style.color = "#059669";
-        estado.innerText = `CONECTADO Y TRANSMITIENDO (${idInput}) — Lat: ${lat.toFixed(5)}, Lon: ${lon.toFixed(5)}`;
-      } else if (res.status === 429) {
-        estado.style.color = "#059669";
-        estado.innerText = `TRANSMITIENDO EN VIVO (${idInput}) — Lat: ${lat.toFixed(5)}, Lon: ${lon.toFixed(5)}`;
+        const textoPrec = precision ? ` (Precisión: ±${Math.round(precision)}m)` : "";
+        estado.innerText = `CONECTADO Y TRANSMITIENDO (${idInput}) ${etiquetaExtra}\nLat: ${lat.toFixed(5)}, Lon: ${lon.toFixed(5)}${textoPrec}`;
       } else {
         estado.style.color = "#dc2626";
         estado.innerText = "Error del servidor: " + res.status;
@@ -141,6 +137,13 @@
       estado.innerText = "Error de conexión: " + err.message;
     });
   }
+
+  function simularPunto(lat, lon, lugar) {
+    const idInput = document.getElementById("gps_identificador").value.trim() || "Simulación";
+    const estado = document.getElementById("gps_estado");
+    enviarDatosGPS(idInput, lat, lon, null, estado, `— [${lugar}]`);
+  }
+
   function iniciarGPSIndependiente() {
     const idInput = document.getElementById("gps_identificador").value.trim();
     const estado = document.getElementById("gps_estado");
@@ -160,31 +163,43 @@
     document.getElementById("btnDetenerGPS").style.display = "inline-block";
     document.getElementById("gps_identificador").disabled = true;
     estado.style.color = "#2563eb";
-    estado.innerText = "Obteniendo ubicación inicial...";
+    estado.innerText = "Conectando señal rápida...";
 
-    // 1. Lectura rápida inicial (usa caché/red para conectar al instante)
+    const encenderSateliteFino = () => {
+      watchIdGPS = navigator.geolocation.watchPosition(
+        (pos) => {
+          enviarDatosGPS(idInput, pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, estado);
+        },
+        (err) => {
+          if (err.code === 1) {
+            estado.style.color = "#dc2626";
+            estado.innerText = "Permiso denegado. Toca el candado arriba en el navegador y activa Ubicación.";
+          }
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 60000 }
+      );
+    };
+
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        enviarDatosGPS(idInput, pos.coords.latitude, pos.coords.longitude, estado);
-      },
-      () => {},
-      { enableHighAccuracy: false, maximumAge: 60000, timeout: 8000 }
-    );
-
-    // 2. Rastreo continuo en tiempo real
-    watchIdGPS = navigator.geolocation.watchPosition(
-      (pos) => {
-        enviarDatosGPS(idInput, pos.coords.latitude, pos.coords.longitude, estado);
+        enviarDatosGPS(idInput, pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, estado);
+        encenderSateliteFino();
       },
       (err) => {
         if (err.code === 1) {
           estado.style.color = "#dc2626";
-          estado.innerText = "Permiso denegado. Toca el candado arriba en el navegador y permite la Ubicación.";
+          estado.innerText = "Permiso denegado. Permite el acceso a la ubicación en tu navegador.";
+          detenerGPSIndependiente();
+        } else {
+          estado.style.color = "#d97706";
+          estado.innerText = "Buscando señal satelital directa...";
+          encenderSateliteFino();
         }
       },
-      { enableHighAccuracy: false, maximumAge: 15000, timeout: 25000 }
+      { enableHighAccuracy: false, maximumAge: 30000, timeout: 5000 }
     );
   }
+
   function detenerGPSIndependiente() {
     if (watchIdGPS !== null) {
       navigator.geolocation.clearWatch(watchIdGPS);
