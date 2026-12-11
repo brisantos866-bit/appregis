@@ -3,648 +3,335 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Registro - Unidad - Honduras</title>
-    <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Bootstrap Icons -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <title>Registro SQLite - Partido Liberal de Honduras</title>
+    <!-- Librería sql.js para manejar SQLite en el navegador -->
+    <script src="https://cloudflare.com"></script>
 
     <style>
-        body {
-            background-color: #f4f7f6;
+        :root {
+            --rojo-liberal: #D90000;
+            --rojo-oscuro: #A30000;
+            --blanco: #FFFFFF;
+            --gris-fondo: #F4F6F9;
+            --texto: #333333;
         }
-        .card {
-            border-radius: 15px;
-            border: none;
-        }
-        .badge-numero {
-            background-color: #e8f5e9;
-            color: #2e7d32;
-            border: 1px solid #c8e6c9;
-            width: 40px;
-            height: 40px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.1rem;
-            font-weight: bold;
-            flex-shrink: 0;
-        }
-        .card-radio {
-            border: 1px solid #dee2e6;
-            border-radius: 10px;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-        .card-radio:hover {
-            border-color: #198754;
-            background-color: #f8f9fa;
-        }
-        .form-check-input:checked + .form-check-label {
-            color: #198754;
-        }
-        #contenedor-foto {
-            border: 2px dashed #0d6efd;
-            background-color: #f8f9fa;
-            transition: all 0.3s;
-        }
-        #contenedor-foto:hover,
-        #contenedor-foto:focus {
-            background-color: #e2e6ea;
-            outline: 2px solid #0d6efd;
-            outline-offset: 2px;
-        }
-        #video, #preview {
-            border-radius: 8px;
-            object-fit: cover;
-        }
-        #h1{
-          background-color: #0d6efd;  
-        }
+        body { font-family: Arial, sans-serif; background-color: var(--gris-fondo); color: var(--texto); margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .container { background-color: var(--blanco); width: 100%; max-width: 750px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); overflow: hidden; border-top: 8px solid var(--rojo-liberal); margin-bottom: 20px; }
+        .header { background-color: var(--rojo-liberal); color: var(--blanco); text-align: center; padding: 20px; }
+        .header h1 { margin: 0; font-size: 22px; text-transform: uppercase; letter-spacing: 1px; }
+        .header p { margin: 5px 0 0; font-size: 14px; opacity: 0.9; }
+        
+        /* Barra de herramientas SQLite */
+        .db-toolbar { background-color: #EFEFEF; padding: 12px 25px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; border-bottom: 1px solid #DDD; }
+        .db-status { font-size: 13px; font-weight: bold; color: #155724; }
+        .db-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-db { padding: 7px 12px; font-size: 13px; font-weight: bold; border: none; border-radius: 4px; cursor: pointer; color: white; }
+        .btn-upload { background-color: #2C3E50; }
+        .btn-download { background-color: #27AE60; }
+        .btn-db:hover { opacity: 0.9; }
+
+        form { padding: 25px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 14px; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #CCC; border-radius: 4px; font-size: 15px; box-sizing: border-box; background-color: #FFF; }
+        select:disabled { background-color: #EAEAEA; cursor: not-allowed; }
+        input:focus, select:focus { border-color: var(--rojo-liberal); outline: none; }
+        .row { display: flex; gap: 15px; }
+        .row .form-group { flex: 1; }
+        .btn-submit { width: 100%; padding: 12px; background-color: var(--rojo-liberal); color: var(--blanco); border: none; border-radius: 4px; font-size: 16px; font-weight: bold; cursor: pointer; text-transform: uppercase; margin-top: 10px; }
+        .btn-submit:hover { background-color: var(--rojo-oscuro); }
+        
+        .alerta { display: none; margin-top: 15px; padding: 12px; border-radius: 4px; text-align: center; font-weight: bold; font-size: 14px; }
+        .alerta-exito { background-color: #D4EDDA; color: #155724; border: 1px solid #C3E6CB; }
+        .alerta-error { background-color: #F8D7DA; color: #721C24; border: 1px solid #F5C6CB; }
+
+        /* Tabla de registros */
+        .tabla-container { padding: 0 25px 25px; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid #DDD; text-align: left; }
+        th { background-color: var(--rojo-liberal); color: white; }
+        tr:nth-child(even) { background-color: #F9F9F9; }
+
+        @media (max-width: 550px) { .row { flex-direction: column; gap: 0; } }
     </style>
 </head>
 <body>
-<!-- BLOQUE INDEPENDIENTE: LOCALIZADOR GPS ARRIBA -->
-<div style="max-width: 720px; margin: 20px auto; background: #ffffff; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); border: 1px solid #e5e7eb; font-family: 'Segoe UI', system-ui, sans-serif; text-align: center;">
-  
-  <div style="display: inline-flex; align-items: center; gap: 8px; background: #fef2f2; color: #dc2626; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; margin-bottom: 12px;">
-    <span style="width: 10px; height: 10px; background: #dc2626; border-radius: 50%; display: inline-block;"></span>
-    RADAR GPS EN VIVO - HONDURAS
-  </div>
 
-  <h2 style="margin: 0 0 8px 0; font-size: 22px; color: #111827;">Localizador GPS de Rescate y Apoyo</h2>
-  <p style="margin: 0 0 18px 0; font-size: 14px; color: #4b5563;">
-    Herramienta independiente para compartir tu ubicación en tiempo real en el mapa aéreo.
-  </p>
+<div class="container">
+    <div class="header">
+        <h1>Partido Liberal de Honduras</h1>
+        <p>Sistema de Inscripción de Votantes (Base de Datos SQLite)</p>
+    </div>
 
-  <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center;">
-    <input type="text" id="gps_identificador" placeholder="Tu nombre o número (Ej. Carlos / 9988-7766)" 
-      style="padding: 12px 16px; font-size: 15px; border-radius: 8px; border: 1px solid #d1d5db; width: 100%; max-width: 320px; outline: none;">
-    
-    <button id="btnActivarGPS" onclick="iniciarGPSIndependiente()" 
-      style="background: #dc2626; color: white; border: none; padding: 12px 22px; font-size: 15px; border-radius: 8px; cursor: pointer; font-weight: 700;">
-      ACTIVAR SEÑAL GPS
-    </button>
-
-    <button id="btnDetenerGPS" onclick="detenerGPSIndependiente()" 
-      style="display: none; background: #4b5563; color: white; border: none; padding: 12px 22px; font-size: 15px; border-radius: 8px; cursor: pointer; font-weight: 700;">
-      DETENER SEÑAL
-    </button>
-  </div>
-
-  <p id="gps_estado" style="margin: 14px 0 6px 0; font-size: 14px; color: #059669; font-weight: 600; white-space: pre-line;"></p>
-
-  <p style="margin: 10px auto 0 auto; font-size: 12px; color: #6b7280; max-width: 540px;">
-    Al activar este botón autorizas compartir tu ubicación GPS con fines informativos. Ante una emergencia real en Honduras, comunícate siempre a los <b>servicios de emergencia</b>.
-  </p>
-</div>
-<script>
-  const CANAL_RESCATE = "rescate_honduras_2026";
-  let watchIdGPS = null;
-  let wakeLockGPS = null;
-  let ultimoEnvioGPS = 0;
-
-  async function mantenerPantallaGPS() {
-    try {
-      if ("wakeLock" in navigator) {
-        wakeLockGPS = await navigator.wakeLock.request("screen");
-      }
-    } catch (e) {}
-  }
-
-  function enviarDatosGPS(idInput, lat, lon, precision, estado, etiquetaExtra = "") {
-    const ahora = Date.now();
-    if (!etiquetaExtra && (ahora - ultimoEnvioGPS < 4000)) return;
-    ultimoEnvioGPS = ahora;
-
-    const url = ["https:", "", "ntfy.sh", CANAL_RESCATE].join("/");
-    fetch(url, {
-      method: "POST",
-      body: JSON.stringify({ id: idInput, lat: lat, lon: lon })
-    })
-    .then(res => {
-      if (res.ok || res.status === 429) {
-        estado.style.color = "#059669";
-        const textoPrec = precision ? ` (Precisión: ±${Math.round(precision)}m)` : "";
-        estado.innerText = `CONECTADO Y TRANSMITIENDO (${idInput}) ${etiquetaExtra}\nLat: ${lat.toFixed(5)}, Lon: ${lon.toFixed(5)}${textoPrec}`;
-      } else {
-        estado.style.color = "#dc2626";
-        estado.innerText = "Error del servidor: " + res.status;
-      }
-    })
-    .catch(err => {
-      estado.style.color = "#dc2626";
-      estado.innerText = "Error de conexión: " + err.message;
-    });
-  }
-
-  function simularPunto(lat, lon, lugar) {
-    const idInput = document.getElementById("gps_identificador").value.trim() || "Simulación";
-    const estado = document.getElementById("gps_estado");
-    enviarDatosGPS(idInput, lat, lon, null, estado, `— [${lugar}]`);
-  }
-
-  function iniciarGPSIndependiente() {
-    const idInput = document.getElementById("gps_identificador").value.trim();
-    const estado = document.getElementById("gps_estado");
-
-    if (!idInput) {
-      alert("Escribe tu nombre o número antes de activar la señal GPS.");
-      return;
-    }
-    if (!navigator.geolocation) {
-      estado.style.color = "#dc2626";
-      estado.innerText = "Tu navegador no soporta GPS.";
-      return;
-    }
-
-    mantenerPantallaGPS();
-    document.getElementById("btnActivarGPS").style.display = "none";
-    document.getElementById("btnDetenerGPS").style.display = "inline-block";
-    document.getElementById("gps_identificador").disabled = true;
-    estado.style.color = "#2563eb";
-    estado.innerText = "Conectando señal rápida...";
-
-    const encenderSateliteFino = () => {
-      watchIdGPS = navigator.geolocation.watchPosition(
-        (pos) => {
-          enviarDatosGPS(idInput, pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, estado);
-        },
-        (err) => {
-          if (err.code === 1) {
-            estado.style.color = "#dc2626";
-            estado.innerText = "Permiso denegado. Toca el candado arriba en el navegador y activa Ubicación.";
-          }
-        },
-        { enableHighAccuracy: true, maximumAge: 5000, timeout: 60000 }
-      );
-    };
-
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        enviarDatosGPS(idInput, pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, estado);
-        encenderSateliteFino();
-      },
-      (err) => {
-        if (err.code === 1) {
-          estado.style.color = "#dc2626";
-          estado.innerText = "Permiso denegado. Permite el acceso a la ubicación en tu navegador.";
-          detenerGPSIndependiente();
-        } else {
-          estado.style.color = "#d97706";
-          estado.innerText = "Buscando señal satelital directa...";
-          encenderSateliteFino();
-        }
-      },
-      { enableHighAccuracy: false, maximumAge: 30000, timeout: 5000 }
-    );
-  }
-
-  function detenerGPSIndependiente() {
-    if (watchIdGPS !== null) {
-      navigator.geolocation.clearWatch(watchIdGPS);
-      watchIdGPS = null;
-    }
-    if (wakeLockGPS !== null) {
-      wakeLockGPS.release();
-      wakeLockGPS = null;
-    }
-    document.getElementById("btnActivarGPS").style.display = "inline-block";
-    document.getElementById("btnDetenerGPS").style.display = "none";
-    document.getElementById("gps_identificador").disabled = false;
-    document.getElementById("gps_estado").style.color = "#4b5563";
-    document.getElementById("gps_estado").innerText = "Transmisión GPS detenida.";
-  }
-</script>
-<!-- FIN BLOQUE LOCALIZADOR GPS -->
-
-<div class="container my-5">
-    <div class="card shadow-sm mx-auto" style="max-width: 850px;">
-        <div class="card-body p-4 p-md-5">
-<h1>Colaboración economica al interno de Honduras con fines, Desarrollo Social</h1>
-            <h1>Nota</h1><br>
-            <h3>Todo Hondureño puede participar en labores de Desarrollo</h3>
-            <!-- Encabezado -->
-            <div class="d-flex justify-content-between align-items-start mb-4">
-                <div>
-                    <small class="text-primary fw-bold tracking-wide">TU REGISTRO</small>
-                    <h1 class="h2 fw-bold mb-1">Unimos Fuerzas para cambiar nuestro destino</h1>
-                    <p class="text-muted mb-0">Los campos marcados con * son obligatorios.</p>
-                </div>
-                <span class="badge border border-primary text-primary rounded-pill px-3 py-2 fs-6">
-                    <i class="1f234"></i> Sociales
-                </span>
-            </div>
-
-            <!-- Mensajes Flash (Errores o Éxito) -->
-           
-                        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-                           
-                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                        </div>
-            
-            <form method="POST" action="/" enctype="multipart/form-data" novalidate>
-
-                <!-- ================= SECCIÓN 01: DATOS PERSONALES ================= -->
-                <div class="d-flex align-items-center mb-3 mt-4">
-                    <span class="badge-numero rounded-circle me-3">01</span>
-                    <div>
-                        <h5 class="mb-0 fw-bold">Datos personales</h5>
-                        <small class="text-muted">Información para identificar tu registro.</small>
-                    </div>
-                </div>
-                <hr class="text-muted opacity-25 mb-4">
-
-                <div class="row mb-3">
-                    <div class="col-md-6 mb-3 mb-md-0">
-                        <label class="form-label fw-bold" for="nombre">Nombre *</label>
-                        <input type="text" class="form-control form-control-lg" id="nombre" name="nombre"
-                               placeholder="Tu nombre" autocomplete="given-name" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-bold" for="apellidos">Apellidos *</label>
-                        <input type="text" class="form-control form-control-lg" id="apellidos" name="apellidos"
-                               placeholder="Tus apellidos" autocomplete="family-name" required>
-                    </div>
-                </div>
-
-                <div class="row mb-3">
-                    <div class="col-md-6 mb-3 mb-md-0">
-                        <label class="form-label fw-bold" for="sexo">Sexo *</label>
-                        <select class="form-select form-select-lg" id="sexo" name="sexo" required>
-                            <option value="">Selecciona una opción</option>
-                            <option value="Masculino">Masculino</option>
-                            <option value="Femenino">Femenino</option>
-                            <option value="Otro">Prefiero no decirlo</option>
-                        </select>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-bold" for="fecha_nacimiento">Fecha de nacimiento *</label>
-                        <input type="date" class="form-control form-control-lg" id="fecha_nacimiento"
-                               name="fecha_nacimiento" required>
-                        <small class="text-muted">Debes ser mayor de 18 años para registrarte.</small>
-                    </div>
-                </div>
-
-                <!-- ================= SECCIÓN 02: CONTACTO ================= -->
-                <div class="d-flex align-items-center mb-3 mt-5">
-                    <span class="badge-numero rounded-circle me-3">02</span>
-                    <div>
-                        <h5 class="mb-0 fw-bold">Contacto</h5>
-                        <small class="text-muted">Usaremos estos datos para comunicarnos contigo.</small>
-                    </div>
-                </div>
-                <hr class="text-muted opacity-25 mb-4">
-
-                <div class="row mb-3">
-                    <div class="col-md-6 mb-3 mb-md-0">
-                        <label class="form-label fw-bold" for="correo">Correo electrónico *</label>
-                        <input type="email" class="form-control form-control-lg" id="correo" name="correo"
-                               placeholder="nombre@ejemplo.com" autocomplete="email" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-bold" for="telefono">Número de teléfono *</label>
-                        <div class="input-group input-group-lg">
-                            <span class="input-group-text bg-white">HN +504</span>
-                            <input type="tel" class="form-control" id="telefono" name="telefono"
-                                   placeholder="96276975" autocomplete="tel" required>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row mb-3">
-                    <div class="col-md-12">
-                        <label class="form-label fw-bold" for="password">Contraseña *</label>
-                        <input type="password" class="form-control form-control-lg" id="password" name="password"
-                               placeholder="Crea una contraseña segura" autocomplete="new-password"
-                               required minlength="6">
-                        <small class="text-muted">Mínimo 6 caracteres.</small>
-                    </div>
-                </div>
-
-                <!-- ================= SECCIÓN 03: UBICACIÓN ================= -->
-                <div class="d-flex align-items-center mb-3 mt-5">
-                    <span class="badge-numero rounded-circle me-3">03</span>
-                    <div>
-                        <h5 class="mb-0 fw-bold">Tu ubicación</h5>
-                        <small class="text-muted">Elige tu país de residencia; las listas se actualizan según lo que selecciones.</small>
-                    </div>
-                </div>
-                <hr class="text-muted opacity-25 mb-4">
-
-                <div class="row mb-3">
-                    <div class="col-12">
-                        <label class="form-label fw-bold" for="pais">País de residencia *</label>
-                        <select class="form-select form-select-lg" id="pais" name="pais" required>
-                            <option value="Honduras" selected>Honduras</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="row mb-3">
-                    <div class="col-md-6 mb-3 mb-md-0">
-                        <label class="form-label fw-bold" for="departamento">Departamento *</label>
-                        <select class="form-select form-select-lg" id="departamento" name="departamento"
-                                required onchange="cargarMunicipios()">
-                            <option value="">Selecciona tu departamento</option>
-                            <!-- Se llena con JS -->
-                        </select>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-bold" for="municipio">Municipio *</label>
-                        <select class="form-select form-select-lg" id="municipio" name="municipio" required disabled>
-                            <option value="">Selecciona primero un departamento</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label fw-bold" for="localidad">Localidad *</label>
-                    <input type="text" class="form-control form-control-lg" id="localidad" name="localidad"
-                           placeholder="Colonia, barrio, pueblo, caserío o aldea" required>
-                </div>
-
-                <!-- ================= SECCIÓN 04: PARTICIPACIÓN ================= -->
-                <div class="d-flex align-items-center mb-3 mt-5">
-                    <span class="badge-numero rounded-circle me-3">04</span>
-                    <div>
-                        <h5 class="mb-0 fw-bold">¿Cómo deseas participar?</h5>
-                        <small class="text-muted">Selecciona la opción que mejor representa tu interés.</small>
-                    </div>
-                </div>
-                <hr class="text-muted opacity-25 mb-4">
-
-                <div class="row mb-4">
-                    <div class="col-md-6 mb-3 mb-md-0">
-                        <label class="card-radio p-3 d-block h-100" for="activo">
-                            <div class="form-check">
-                                <input class="form-check-input mt-1" type="radio" name="tipo_participacion"
-                                       id="activo" value="activo" required>
-                                <label class="form-check-label ms-2" for="activo">
-                                    <strong class="d-block text-dark">✨ Quiero ser miembro activo</strong>
-                                    <small class="text-muted">Deseo participar como coordinador, subcoordinador, patrocinador, colaborador o voluntario.</small>
-                                </label>
-                            </div>
-                        </label>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="card-radio p-3 d-block h-100" for="socio">
-                            <div class="form-check">
-                                <input class="form-check-input mt-1" type="radio" name="tipo_participacion"
-                                       id="seguidor" value="seguidor" required>
-                                <label class="form-check-label ms-2" for="trabajador">
-                                    <strong class="d-block text-dark">🌱 Solo quiero conseguir trabajo</strong>
-                                    <small class="text-muted">Deseo estar registrado en sociales.</small>
-                                </label>
-                            </div>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- ================= SECCIÓN 05: IDENTIFICACIÓN Y FOTO ================= -->
-                <div class="d-flex align-items-center mb-3 mt-5">
-                    <span class="badge-numero rounded-circle me-3">05</span>
-                    <div>
-                        <h5 class="mb-0 fw-bold">Identificación y fotografía</h5>
-                        <small class="text-muted">Completa los datos finales de tu registro.</small>
-                    </div>
-                </div>
-                <hr class="text-muted opacity-25 mb-4">
-
-                <div class="row">
-                    <!-- DNI -->
-                    <div class="col-md-6 mb-4">
-                        <label class="form-label fw-bold" for="dni">Número de identidad (DNI) *</label>
-                        <div class="input-group input-group-lg mb-1">
-                            <span class="input-group-text bg-white">HN</span>
-                            <input type="text" class="form-control" id="dni" name="dni"
-                                   placeholder="1806-1976-00167" required
-                                   pattern="[0-9]{4}-[0-9]{4}-[0-9]{5}"
-                                   title="Formato requerido: 0801-1999-12345">
-                        </div>
-                        <small class="text-muted">Documento: Honduras - DNI de 13 números. Usa únicamente números y guiones.</small>
-                    </div>
-
-                    <!-- FOTO -->
-                    <div class="col-md-6 mb-4">
-                        <label class="form-label fw-bold">Fotografía de tu rostro *</label>
-
-                        <!-- Input oculto que enviará el archivo al servidor -->
-                        <input type="file" name="foto" id="foto_input" accept="image/*"
-                               capture="user" style="display: none;" required>
-
-                        <!-- Contenedor visual accesible -->
-                        <div id="contenedor-foto" class="p-3 text-center d-flex flex-column align-items-center justify-content-center"
-                             role="button" tabindex="0" aria-label="Subir o tomar fotografía"
-                             style="height: 160px; cursor: pointer; border-radius: 8px;">
-                            <h3 class="text-primary mb-1">+</h3>
-                            <span class="text-primary fw-bold">Subir o tomar fotografía</span>
-                            <small class="text-muted">JPG, PNG o WebP - máx 5 MB</small>
-                        </div>
-
-                        <!-- Video en vivo -->
-                        <div id="camara-contenedor" style="display: none;">
-                            <video id="video" width="100%" height="160" autoplay playsinline></video>
-                            <button type="button" id="btn-capturar" class="btn btn-success w-100 mt-2 fw-bold">
-                                📸 Capturar Foto
-                            </button>
-                        </div>
-
-                        <!-- Vista previa -->
-                        <div id="preview-contenedor" class="text-center" style="display: none;">
-                            <img id="preview" src="" alt="Vista previa" style="width: 100%; height: 160px; border-radius: 8px; object-fit: cover;">
-                            <button type="button" id="btn-reintentar" class="btn btn-outline-secondary btn-sm w-100 mt-2">
-                                🔄 Tomar otra foto
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Términos -->
-                <div class="form-check mb-4 mt-2">
-                    <input type="checkbox" class="form-check-input" id="terminos" name="terminos" required>
-                    <label class="form-check-label text-muted" for="terminos">
-                        Acepto que <strong>Por Honduras</strong> use mis datos y mi fotografía para gestionar mi registro y participación en la APP. *
-                    </label>
-                </div>
-
-                <!-- Botón de Enviar -->
-                <button type="submit" class="btn btn-success btn-lg w-100 fw-bold py-3" style="border-radius: 10px;">
-                    Enviar mi registro →
-                </button>
-                <p class="text-center text-muted mt-3 mb-0">
-                    <small>Tus datos y tu foto se envían de forma segura a la base de datos del movimiento.</small>
-                </p>
-
-            </form>
+    <!-- Controles de archivo SQLite -->
+    <div class="db-toolbar">
+        <span id="dbStatus" class="db-status">Cargando motor SQLite...</span>
+        <div class="db-actions">
+            <input type="file" id="inputSqlite" accept=".sqlite,.db,.sqlite3" style="display: none;">
+            <button type="button" class="btn-db btn-upload" onclick="document.getElementById('inputSqlite').click()">📂 Subir archivo SQLite</button>
+            <button type="button" class="btn-db btn-download" id="btnDescargar">💾 Descargar .sqlite</button>
         </div>
     </div>
 
-    <div class="text-center text-muted mt-4">
-        <small>Todo por Honduras · Registro Honduras</small>
+    <form id="formRegistro">
+        <div class="form-group">
+            <label for="dni">Número de Identidad (DNI):</label>
+            <input type="text" id="dni" maxlength="13" placeholder="Ej. 0801199012345 (13 dígitos sin guiones)" required>
+        </div>
+
+        <div class="row">
+            <div class="form-group">
+                <label for="nombres">Nombres:</label>
+                <input type="text" id="nombres" placeholder="Ingrese sus nombres" required>
+            </div>
+            <div class="form-group">
+                <label for="apellidos">Apellidos:</label>
+                <input type="text" id="apellidos" placeholder="Ingrese sus apellidos" required>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="form-group">
+                <label for="telefono">Teléfono / Celular:</label>
+                <input type="tel" id="telefono" maxlength="8" placeholder="Ej. 99887766" required>
+            </div>
+            <div class="form-group">
+                <label for="fechaNacimiento">Fecha de Nacimiento:</label>
+                <input type="date" id="fechaNacimiento" required>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="form-group">
+                <label for="departamento">Departamento:</label>
+                <select id="departamento" required><option value="">Seleccione departamento...</option></select>
+            </div>
+            <div class="form-group">
+                <label for="municipio">Municipio:</label>
+                <select id="municipio" disabled required><option value="">Primero seleccione departamento</option></select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="centroVotacion">Centro de Votación (Opcional):</label>
+            <input type="text" id="centroVotacion" placeholder="Nombre de la escuela o instituto donde vota">
+        </div>
+
+        <button type="submit" class="btn-submit">Guardar en SQLite</button>
+        <div id="mensajeAlerta" class="alerta"></div>
+    </form>
+
+    <!-- Vista previa de datos guardados en SQLite -->
+    <div class="tabla-container">
+        <h3>Registros en Base de Datos (<span id="contadorRegistros">0</span>)</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>DNI</th>
+                    <th>Nombre Completo</th>
+                    <th>Teléfono</th>
+                    <th>Departamento</th>
+                    <th>Municipio</th>
+                </tr>
+            </thead>
+            <tbody id="tablaCuerpo"></tbody>
+        </table>
     </div>
 </div>
 
-<!-- Bootstrap JS -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-
-<!-- ================= JAVASCRIPT PERSONALIZADO ================= -->
 <script>
-    // ========== 0. VALIDACIÓN DE MAYORÍA DE EDAD ==========
-    (function configurarFechaMaxima() {
-        const inputFecha = document.getElementById('fecha_nacimiento');
-        const hoy = new Date();
-        const maxFecha = new Date(hoy.getFullYear() - 18, hoy.getMonth(), hoy.getDate());
-        // Formato YYYY-MM-DD
-        const yyyy = maxFecha.getFullYear();
-        const mm = String(maxFecha.getMonth() + 1).padStart(2, '0');
-        const dd = String(maxFecha.getDate()).padStart(2, '0');
-        inputFecha.max = `${yyyy}-${mm}-${dd}`;
-    })();
-
-    // ========== 1. DEPARTAMENTOS Y MUNICIPIOS ==========
-    const departamentosHonduras = {
-        "Atlántida": ["La Ceiba", "El Porvenir", "Esparta", "Jutiapa", "La Masica", "San Francisco", "Tela", "Arizona"],
-        "Colón": ["Trujillo", "Balfate", "Iriona", "Limón", "Sabá", "Santa Fe", "Santa Rosa de Aguán", "Sonaguera", "Tocoa", "Bonito Oriental"],
-        "Comayagua": ["Comayagua", "Ajuterique", "El Rosario", "Esquías", "Humuya", "La Libertad", "Lamaní", "La Trinidad", "Lejamaní", "Meámbar", "Minas de Oro", "Ojos de Agua", "San Jerónimo", "San José de Comayagua", "San José del Potrero", "San Luis", "San Sebastián", "Siguatepeque", "Villa de San Antonio", "Las Lajas", "Taulabé"],
-        "Copán": ["Santa Rosa de Copán", "Cabañas", "Concepción", "Dolores", "Dulce Nombre", "El Paraíso", "Florida", "La Jigua", "La Unión", "Nueva Arcadia", "San Agustín", "San Antonio", "San Jerónimo", "San José", "San Juan de Opoa", "San Nicolás", "San Pedro", "Santa Rita", "Trinidad de Copán", "Veracruz", "Corquín"],
-        "Cortés": ["San Pedro Sula", "Choloma", "Omoa", "Pimienta", "Potrerillos", "Puerto Cortés", "San Antonio de Cortés", "San Francisco de Yojoa", "San Manuel", "Santa Cruz de Yojoa", "Villanueva", "La Lima"],
-        "El Paraíso": ["Yuscarán", "Alauca", "Danlí", "El Paraíso", "Güinope", "Jacaleapa", "Liure", "Morocelí", "Oropolí", "Potrerillos", "San Antonio de Flores", "San Lucas", "San Matías", "Soledad", "Teupasenti", "Texiguat", "Vado Ancho", "Yauyupe", "Trojes"],
-        "Francisco Morazán": ["Distrito Central", "Alubarén", "Cedros", "Curarén", "El Porvenir", "Guaimaca", "La Libertad", "La Venta", "Lepaterique", "Maraita", "Marale", "Nueva Armenia", "Ojojona", "Orica", "Reitoca", "Sabanagrande", "San Antonio de Oriente", "San Buenaventura", "San Ignacio", "San Juan de Flores", "San Miguelito", "Santa Ana", "Santa Lucía", "Talanga", "Tatumbla", "Valle de Ángeles", "Villa de San Francisco", "Vallecillo"],
-        "Gracias a Dios": ["Puerto Lempira", "Brus Laguna", "Ahuas", "Juan Francisco Bulnes", "Villeda Morales", "Wampusirpi"],
-        "Intibucá": ["La Esperanza", "Camasca", "Colomoncagua", "Concepción", "Dolores", "Intibucá", "Jesús de Otoro", "Magdalena", "Masaguara", "San Antonio", "San Isidro", "San Juan", "San Marcos de la Sierra", "San Miguel Guancapla", "Santa Lucía", "Yamaranguila", "San Francisco de Opalaca"],
-        "Islas de la Bahía": ["Roatán", "Guanaja", "José Santos Guardiola", "Utila"],
-        "La Paz": ["La Paz", "Aguanqueterique", "Cabañas", "Cane", "Chinacla", "Guajiquiro", "Lauterique", "Marcala", "Mercedes de Oriente", "Opatoro", "San Antonio del Norte", "San José", "San Juan", "San Pedro de Tutule", "Santa Ana", "Santa Elena", "Santa María", "Santiago de Puringla", "Yarula"],
-        "Lempira": ["Gracias", "Belén", "Candelaria", "Caiquín", "Cololaca", "Erandique", "Gualcince", "Guarita", "La Campa", "La Iguala", "Las Flores", "La Unión", "La Virtud", "Lepaera", "Mapulaca", "Piraera", "San Andrés", "San Francisco", "San Juan Guarita", "San Manuel Colohete", "San Rafael", "San Sebastián", "Santa Cruz", "Talgua", "Tambla", "Tomalá", "Valladolid", "Virginia", "San Marcos de Caiquín"],
-        "Ocotepeque": ["Ocotepeque", "Belén Gualcho", "Concepción", "Dolores Merendón", "Fraternidad", "La Encarnación", "La Labor", "Lucerna", "Mercedes", "San Fernando", "San Francisco del Valle", "San Jorge", "San Marcos", "Santa Fe", "Sensenti", "Sinuapa"],
-        "Olancho": ["Juticalpa", "Campamento", "Catacamas", "Concordia", "Dulce Nombre de Culmí", "El Rosario", "Esquipulas del Norte", "Gualaco", "Guarizama", "Guata", "Guayape", "Jano", "La Unión", "Mangulile", "Manto", "Patuca", "Salamá", "San Esteban", "San Francisco de Becerra", "San Francisco de La Paz", "Santa María del Real", "Silca", "Yocón"],
-        "Santa Bárbara": ["Santa Bárbara", "Arada", "Atima", "Azacualpa", "Ceguaca", "Concepción del Norte", "Concepción del Sur", "Chinda", "El Níspero", "Gualala", "Ilama", "Las Vegas", "Macuelizo", "Naranjito", "Nueva Frontera", "Nuevo Celilac", "Petoa", "Protección", "Quimistán", "San Francisco de Ojuera", "San José de Colinas", "San Luis", "San Marcos", "San Nicolás", "San Pedro Zacapa", "Santa Rita", "San Vicente Centenario", "Trinidad"],
-        "Valle": ["Nacaome", "Alianza", "Amapala", "Aramecina", "Caridad", "Goascorán", "Langue", "San Francisco de Coray", "San Lorenzo"],
-        "Yoro": ["Yoro", "Arenal", "El Negrito", "El Progreso", "Jocón", "Morazán", "Olanchito", "Santa Rita", "Sulaco", "Victoria", "Yorito"]
+    // 1. Datos de Departamentos y Municipios de Honduras
+    const hondurasData = {
+        "Atlántida": ["La Ceiba","El Porvenir","Esparta","Jutiapa","La Masica","San Francisco","Tela","Arizona"],
+        "Choluteca": ["Choluteca","Apacilagua","Concepción de María","Duyure","El Corpus","El Triunfo","Marcovia","Morolica","Namasigüe","Orocuina","Pespire","San Antonio de Flores","San Isidro","San José","San Marcos de Colón","Santa Ana de Yusguare"],
+        "Colón": ["Trujillo","Balfate","Iriona","Limón","Sabá","Santa Fe","Santa Rosa de Aguán","Sonaguera","Tocoa","Bonito Oriental"],
+        "Comayagua": ["Comayagua","Ajuterique","El Rosario","Esquías","Humuya","La Libertad","Lamaní","La Trinidad","Lejamaní","Meámbar","Minas de Oro","Ojos de Agua","San Jerónimo","San José de Comayagua","San José del Potrero","San Luis","San Sebastián","Siguatepeque","Villa de San Antonio","Las Lajas","Taulabé"],
+        "Copán": ["Santa Rosa de Copán","Cabañas","Concepción","Copán Ruinas","Corquín","Cucuyagua","Dolores","Dulce Nombre","El Paraíso","Florida","La Jigua","La Unión","Nueva Arcadia","San Agustín","San Antonio","San Jerónimo","San José","San Juan de Opoa","San Nicolás","San Pedro","Santa Rita","Trinidad de Copán","Veracruz"],
+        "Cortés": ["San Pedro Sula","Choloma","Omoa","Pimienta","Potrerillos","Puerto Cortés","San Antonio de Cortés","San Francisco de Yojoa","San Manuel","Santa Cruz de Yojoa","Villanueva","La Lima"],
+        "El Paraíso": ["Yuscarán","Alauca","Danlí","El Paraíso","Güinope","Jacaleapa","Liure","Morocelí","Oropolí","Potrerillos","San Antonio de Flores","San Lucas","San Matías","Soledad","Teupasenti","Texiguat","Vado Ancho","Yauyupe","Trojes"],
+        "Francisco Morazán": ["Distrito Central","Alubarén","Cedros","Curarén","El Porvenir","Guaimaca","La Libertad","La Venta","Lepaterique","Maraita","Marale","Nueva Armenia","Ojojona","Orica","Reitoca","Sabanagrande","San Antonio de Oriente","San Buenaventura","San Ignacio","San Juan de Flores","San Miguelito","Santa Ana","Santa Lucía","Talanga","Tatumbla","Valle de Ángeles","Villa de San Francisco","Vallecillo"],
+        "Gracias a Dios": ["Puerto Lempira","Brus Laguna","Ahuas","Juan Francisco Bulnes","Ramón Villeda Morales","Wampusirpi"],
+        "Intibucá": ["La Esperanza","Camasca","Colomoncagua","Concepción","Dolores","Intibucá","Jesús de Otoro","Magdalena","Masaguara","San Antonio","San Isidro","San Juan","San Marcos de la Sierra","San Miguel Guancapla","Santa Lucía","Yamaranguila","San Francisco de Opalaca"],
+        "Islas de la Bahía": ["Roatán","Guanaja","José Santos Guardiola","Utila"],
+        "La Paz": ["La Paz","Aguanqueterique","Cabañas","Cane","Chinacla","Guajiquiro","Lauterique","Marcala","Mercedes de Oriente","Opatoro","San Antonio del Norte","San José","San Juan","San Pedro de Tutule","Santa Ana","Santa Elena","Santa María","Santiago de Puringla","Yarula"],
+        "Lempira": ["Gracias","Belén","Candelaria","Cololaca","Erandique","Gualcince","Guarita","La Campa","La Iguala","Las Flores","La Unión","La Virtud","Lepaera","Mapulaca","Piraera","San Andrés","San Francisco","San Juan Guarita","San Manuel Colohete","San Rafael","San Sebastián","Santa Cruz","Talgua","Tambla","Tomalá","Valladolid","Virginia","San Marcos de Caiquín"],
+        "Ocotepeque": ["Ocotepeque","Belén Gualcho","Concepción","Dolores Merendón","Fraternidad","La Encarnación","La Labor","Lucerna","Mercedes","San Fernando","San Francisco del Valle","San Jorge","San Marcos","Santa Fe","Sensenti","Sinuapa"],
+        "Olancho": ["Juticalpa","Campamento","Catacamas","Concordia","Dulce Nombre de Culmí","El Rosario","Esquipulas del Norte","Gualaco","Guarizama","Guata","Guayape","Jano","La Unión","Mangulile","Manto","Salamá","San Esteban","San Francisco de Becerra","San Francisco de la Paz","Santa María del Real","Silca","Yocón","Patuca"],
+        "Santa Bárbara": ["Santa Bárbara","Arada","Atima","Azacualpa","Ceguaca","Concepción del Norte","Concepción del Sur","Chinda","El Níspero","Gualala","Ilama","Las Vegas","Macuelizo","Naranjito","Nuevo Celilac","Nueva Frontera","Petoa","Protección","Quimistán","San Francisco de Ojuera","San José de las Colinas","San Luis","San Marcos","San Nicolás","San Pedro Zacapa","San Vicente Centenario","Santa Rita","Trinidad"],
+        "Valle": ["Nacaome","Alianza","Amapala","Aramecina","Caridad","Goascorán","Langue","San Francisco de Coray","San Lorenzo"],
+        "Yoro": ["Yoro","Arenal","El Negrito","El Progreso","Jocón","Morazán","Olanchito","Santa Rita","Sulaco","Victoria","Yorito"]
     };
 
-    const selectDepto = document.getElementById('departamento');
-    const selectMuni = document.getElementById('municipio');
+    const selectDepartamento = document.getElementById('departamento');
+    const selectMunicipio = document.getElementById('municipio');
 
-    // Llenar departamentos
-    Object.keys(departamentosHonduras).sort().forEach(depto => {
+    Object.keys(hondurasData).forEach(depto => {
         const option = document.createElement('option');
         option.value = depto;
-        option.text = depto;
-        selectDepto.add(option);
+        option.textContent = depto;
+        selectDepartamento.appendChild(option);
     });
 
-    function cargarMunicipios() {
-        selectMuni.innerHTML = '<option value="">Selecciona un municipio</option>';
-        const deptoSeleccionado = selectDepto.value;
-
-        if (deptoSeleccionado && departamentosHonduras[deptoSeleccionado]) {
-            selectMuni.disabled = false;
-            departamentosHonduras[deptoSeleccionado]
-                .slice()
-                .sort()
-                .forEach(muni => {
-                    const option = document.createElement('option');
-                    option.value = muni;
-                    option.text = muni;
-                    selectMuni.add(option);
-                });
-        } else {
-            selectMuni.disabled = true;
-            selectMuni.innerHTML = '<option value="">Selecciona primero un departamento</option>';
-        }
-    }
-    // Exponer globalmente por si el onchange lo requiere
-    window.cargarMunicipios = cargarMunicipios;
-
-    // ========== 2. CÁMARA Y FOTO ==========
-    const contenedorFoto = document.getElementById('contenedor-foto');
-    const camaraContenedor = document.getElementById('camara-contenedor');
-    const previewContenedor = document.getElementById('preview-contenedor');
-
-    const video = document.getElementById('video');
-    const btnCapturar = document.getElementById('btn-capturar');
-    const btnReintentar = document.getElementById('btn-reintentar');
-    const preview = document.getElementById('preview');
-    const fotoInput = document.getElementById('foto_input');
-
-    let stream = null;
-
-    async function abrirCamara() {
-        try {
-            stream = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
-                audio: false
+    selectDepartamento.addEventListener('change', function() {
+        selectMunicipio.innerHTML = '';
+        if (this.value && hondurasData[this.value]) {
+            selectMunicipio.disabled = false;
+            selectMunicipio.innerHTML = '<option value="">Seleccione un municipio...</option>';
+            [...hondurasData[this.value]].sort().forEach(muni => {
+                const option = document.createElement('option');
+                option.value = muni;
+                option.textContent = muni;
+                selectMunicipio.appendChild(option);
             });
-            video.srcObject = stream;
-            contenedorFoto.style.display = 'none';
-            previewContenedor.style.display = 'none';
-            camaraContenedor.style.display = 'block';
+        } else {
+            selectMunicipio.disabled = true;
+            selectMunicipio.innerHTML = '<option value="">Primero seleccione departamento</option>';
+        }
+    });
+
+     // 2. Lógica de Base de Datos SQLite (sql.js)
+    let db = null;
+    let SQL = null;
+    async function iniciarSQLite() {
+        try {
+            SQL = await initSqlJs({
+                locateFile: file => `https://jsdelivr.net{file}`
+            });
+            db = new SQL.Database();
+            crearTablaSiNoExiste();
+            document.getElementById('dbStatus').textContent = "✅ Base de datos SQLite nueva lista";
+            actualizarTablaVista();
         } catch (err) {
-            console.error("Error al acceder a la cámara:", err);
-            alert("No se pudo acceder a la cámara. Selecciona una foto de tu galería.");
-            contenedorFoto.style.display = 'none';
-            fotoInput.style.display = 'block';
-            fotoInput.click();
+            document.getElementById('dbStatus').textContent = "❌ Error: " + err.message;
+            console.error(err);
         }
     }
 
-    // Clic y teclado (accesibilidad)
-    contenedorFoto.addEventListener('click', abrirCamara);
-    contenedorFoto.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            abrirCamara();
+    function crearTablaSiNoExiste() {
+        db.run(`CREATE TABLE IF NOT EXISTS votantes (
+            dni TEXT PRIMARY KEY,
+            nombres TEXT NOT NULL,
+            apellidos TEXT NOT NULL,
+            telefono TEXT NOT NULL,
+            fecha_nacimiento TEXT NOT NULL,
+            departamento TEXT NOT NULL,
+            municipio TEXT NOT NULL,
+            centro_votacion TEXT,
+            fecha_registro DATETIME DEFAULT CURRENT_TIMESTAMP
+        );`);
+    }
+
+    function mostrarAlerta(texto, esError = false) {
+        const alerta = document.getElementById('mensajeAlerta');
+        alerta.textContent = texto;
+        alerta.className = esError ? 'alerta alerta-error' : 'alerta alerta-exito';
+        alerta.style.display = 'block';
+        setTimeout(() => { alerta.style.display = 'none'; }, 4500);
+    }
+
+    function actualizarTablaVista() {
+        const tbody = document.getElementById('tablaCuerpo');
+        tbody.innerHTML = '';
+        const res = db.exec("SELECT dni, nombres, apellidos, telefono, departamento, municipio FROM votantes ORDER BY fecha_registro DESC");
+
+        if (res.length > 0) {
+            const filas = res[0].values;
+            document.getElementById('contadorRegistros').textContent = filas.length;
+            filas.forEach(fila => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${fila[0]}</td>
+                    <td>${fila[1]} ${fila[2]}</td>
+                    <td>${fila[3]}</td>
+                    <td>${fila[4]}</td>
+                    <td>${fila[5]}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        } else {
+            document.getElementById('contadorRegistros').textContent = '0';
+        }
+    }
+
+    // 3. Guardar nuevo registro en SQLite
+    document.getElementById('formRegistro').addEventListener('submit', function(e) {
+        e.preventDefault();
+        if (!db) return mostrarAlerta("La base de datos aún no está lista.", true);
+
+        const dni = document.getElementById('dni').value.trim();
+        const telefono = document.getElementById('telefono').value.trim();
+
+        if (!/^\d{13}$/.test(dni)) return mostrarAlerta("El DNI debe tener exactamente 13 dígitos numéricos.", true);
+        if (!/^\d{8}$/.test(telefono)) return mostrarAlerta("El teléfono debe tener 8 dígitos.", true);
+
+        try {
+            const stmt = db.prepare(`INSERT INTO votantes (dni, nombres, apellidos, telefono, fecha_nacimiento, departamento, municipio, centro_votacion) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
+            stmt.run([
+                dni,
+                document.getElementById('nombres').value.trim(),
+                document.getElementById('apellidos').value.trim(),
+                telefono,
+                document.getElementById('fechaNacimiento').value,
+                selectDepartamento.value,
+                selectMunicipio.value,
+                document.getElementById('centroVotacion').value.trim()
+            ]);
+            stmt.free();
+
+            mostrarAlerta("¡Votante guardado en la base de datos SQLite!");
+            this.reset();
+            selectMunicipio.innerHTML = '<option value="">Primero seleccione departamento</option>';
+            selectMunicipio.disabled = true;
+            actualizarTablaVista();
+        } catch (error) {
+            if (error.message.includes("UNIQUE constraint failed")) {
+                mostrarAlerta("Error: Este número de identidad (DNI) ya está registrado.", true);
+            } else {
+                mostrarAlerta("Error al guardar: " + error.message, true);
+            }
         }
     });
 
-    // Capturar fotograma
-    btnCapturar.addEventListener('click', () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    // 4. Subir archivo SQLite existente
+    document.getElementById('inputSqlite').addEventListener('change', function(e) {
+        const archivo = e.target.files[0];
+        if (!archivo) return;
 
-        const dataURL = canvas.toDataURL('image/jpeg', 0.85);
-        preview.src = dataURL;
-
-        if (stream) {
-            stream.getTracks().forEach(track => track.stop());
-            stream = null;
-        }
-
-        camaraContenedor.style.display = 'none';
-        previewContenedor.style.display = 'block';
-
-        canvas.toBlob((blob) => {
-            const file = new File([blob], "foto_capturada.jpg", { type: "image/jpeg" });
-            const dataTransfer = new DataTransfer();
-            dataTransfer.items.add(file);
-            fotoInput.files = dataTransfer.files;
-            fotoInput.style.display = 'none';
-        }, 'image/jpeg', 0.85);
+        const reader = new FileReader();
+        reader.onload = function() {
+            try {
+                const uInt8Array = new Uint8Array(reader.result);
+                db = new SQL.Database(uInt8Array);
+                crearTablaSiNoExiste();
+                document.getElementById('dbStatus').textContent = `📂 Archivo cargado: ${archivo.name}`;
+                actualizarTablaVista();
+                mostrarAlerta(`Base de datos "${archivo.name}" cargada correctamente.`);
+            } catch (err) {
+                mostrarAlerta("El archivo seleccionado no es una base de datos SQLite válida.", true);
+            }
+        };
+        reader.readAsArrayBuffer(archivo);
+        this.value = '';
     });
 
-    // Reintentar
-    btnReintentar.addEventListener('click', () => {
-        fotoInput.value = '';
-        fotoInput.style.display = 'none';
-        preview.src = '';
-        previewContenedor.style.display = 'none';
-        contenedorFoto.style.display = 'flex';
+    // 5. Descargar archivo SQLite actualizado
+    document.getElementById('btnDescargar').addEventListener('click', function() {
+        if (!db) return;
+        const binaryArray = db.export();
+        const blob = new Blob([binaryArray], { type: 'application/x-sqlite3' });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        const fecha = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `votantes_plh_${fecha}.sqlite`;
+        a.click();
+        URL.revokeObjectURL(url);
     });
 
-    // ========== 3. LIMPIEZA DEL STREAM ==========
-    window.addEventListener('beforeunload', () => {
-        if (stream) stream.getTracks().forEach(t => t.stop());
-    });
-    document.addEventListener('visibilitychange', () => {
-        if (document.hidden && stream) {
-            stream.getTracks().forEach(t => t.stop());
-            stream = null;
-        }
-    });
+    // Arrancar al cargar
+    iniciarSQLite();
+   
 </script>
 
 </body>
